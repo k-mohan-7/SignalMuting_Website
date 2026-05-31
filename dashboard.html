@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SilentZone — Web Dashboard</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    /* ── STUNNING WEB ACCENTS & LAYOUT FOR UNIFIED DASHBOARD ── */
+    :root {
+      --bg-gradient: linear-gradient(180deg, #fdfbf7 0%, var(--bg) 100%);
+    }
+
+    body {
+      background: var(--bg-gradient);
+      color: var(--text);
+    }
+
+    /* Unified Header */
+    .unified-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 32px;
+      border-bottom: 2.5px solid var(--indigo); /* striking navy border */
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 4px 15px rgba(27, 54, 93, 0.05);
+    }
+    .unified-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .unified-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--indigo), var(--violet));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+    .unified-brand-name {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+    .unified-brand-name span { color: var(--indigo); }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      color: var(--text);
+    }
+
+    /* Page Headings Force Navy */
+    .section-title, .page-title, h1, h2, h3, h4, .unified-brand-name, .user-name {
+      color: var(--text) !important;
+    }
+    
+    /* Layout columns */
+    .dashboard-unified {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 28px;
+      max-width: 1540px;
+      margin: 0 auto;
+      padding: 32px;
+    }
+
+    /* Card Navy Outline & Navy Drop Shadow */
+    .card {
+      background: var(--card) !important;
+      border: 2px solid rgba(27, 54, 93, 0.18) !important; /* Custom Navy outline */
+      box-shadow: 0 8px 30px rgba(27, 54, 93, 0.08) !important; /* Soft premium Navy shadow */
+    }
+
+    /* Health chips bar */
+    .health-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .health-chip {
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: transform 0.2s, background 0.2s, border-color 0.2s;
+      background: #ffffff;
+      border: 2px solid rgba(27, 54, 93, 0.18); /* Navy outline */
+      box-shadow: 0 4px 15px rgba(27, 54, 93, 0.04); /* Navy shadow */
+    }
+    .health-chip:hover {
+      transform: translateY(-1px);
+      background: #faf8f5;
+      border-color: var(--indigo);
+      box-shadow: 0 6px 20px rgba(27, 54, 93, 0.08);
+    }
+    .health-chip.granted { color: var(--green); }
+    .health-chip.required { color: var(--red); }
+
+    /* Phone Mode Info Chip */
+    .phone-mode-chip {
+      grid-column: span 2;
+      padding: 12px 16px;
+      background: rgba(27, 54, 93, 0.05);
+      border: 2px solid rgba(27, 54, 93, 0.18); /* Navy outline */
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 4px 15px rgba(27, 54, 93, 0.03); /* Navy shadow */
+    }
+
+    /* Floating Action Button (FAB) */
+    .fab-btn {
+      position: fixed;
+      bottom: 32px;
+      right: 32px;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--indigo), var(--violet));
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      box-shadow: 0 8px 30px rgba(27, 54, 93, 0.4);
+      cursor: pointer;
+      z-index: 190;
+      border: none;
+      transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .fab-btn:hover {
+      transform: scale(1.1) rotate(90deg);
+      box-shadow: 0 12px 40px rgba(27, 54, 93, 0.6);
+    }
+    .fab-btn::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      border: 2px solid var(--indigo);
+      animation: fabPulse 2s infinite;
+      opacity: 0;
+    }
+    @keyframes fabPulse {
+      0% { transform: scale(1); opacity: 0.6; }
+      100% { transform: scale(1.3); opacity: 0; }
+    }
+
+    /* Collapse Header toggle */
+    .collapse-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+    .collapse-toggle-icon {
+      font-size: 14px;
+      color: var(--muted);
+      transition: transform 0.2s;
+    }
+    .collapsed .collapse-toggle-icon {
+      transform: rotate(-90deg);
+    }
+    .collapse-content {
+      transition: max-height 0.3s ease-out;
+      max-height: 1200px;
+      overflow: hidden;
+    }
+    .collapsed .collapse-content {
+      max-height: 0 !important;
+    }
+
+    /* Day chip inside modal styling */
+    .day-chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* Section card wrappers */
+    .dashboard-section {
+      margin-bottom: 28px;
+    }
+
+    @media (max-width: 1024px) {
+      .dashboard-unified {
+        grid-template-columns: 1fr;
+        padding: 20px 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── TOAST CONTAINER ─────────────────────────── -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ── UNIFIED HEADER ──────────────────────────── -->
+<header class="unified-header">
+  <div class="unified-brand">
+    <img src="ic_app_logo.png" alt="Logo" class="unified-logo" style="width:38px;height:38px;border-radius:8px;object-fit:cover;" />
+    <div class="unified-brand-name" id="tvWelcome">Hello! 👋</div>
+  </div>
+
+  <div class="header-actions">
+    <!-- User identity details -->
+    <div style="display:flex;align-items:center;gap:10px">
+      <div class="user-avatar" id="sidebarInitial">U</div>
+      <div style="display:flex;flex-direction:column;font-size:12px;line-height:1.2">
+        <span style="font-weight:700" id="sidebarUsername">User</span>
+        <span style="color:var(--muted)" id="sidebarEmail"></span>
+      </div>
+    </div>
+    <button class="btn btn-ghost btn-sm" onclick="showSettingsModal()" title="View Settings">⚙️ Settings</button>
+    <button class="btn btn-danger btn-sm" id="logoutBtn" style="padding: 6px 12px">Sign Out</button>
+  </div>
+</header>
+
+<!-- ── MAIN DASHBOARD CONTENT ──────────────────── -->
+<div class="dashboard-unified">
+
+  <!-- ================== LEFT COLUMN ================== -->
+  <div>
+    
+    <!-- ── SYSTEM STATUS INDICATORS PANEL ── -->
+    <div class="dashboard-section">
+      <div class="health-bar">
+        <div class="health-chip granted" id="tvDndStatus" onclick="toggleSimDnd()">
+          🟢 DND access granted
+        </div>
+        <div class="health-chip granted" id="tvBgLocationStatus" onclick="toggleSimBgLoc()">
+          🟢 Background location granted
+        </div>
+        <div class="phone-mode-chip" id="tvDeviceMode">
+          📱 Phone mode now: Normal Mode
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SIMULATED DEVICE STATE STATUS CARD ── -->
+    <div class="dashboard-section">
+      <div class="status-panel" id="statusPanel" style="margin-bottom:0">
+        <div class="status-label">Simulated Device State</div>
+        <div class="status-mode" id="statusMode">Loading…</div>
+        <div class="status-detail" id="statusDetail">Calculating your location…</div>
+        
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px;font-size:13px;border-top:1px solid var(--card-border);padding-top:14px">
+          <div id="tvStatusMode" style="font-weight:700;font-size:14px">🟢 Normal Mode</div>
+          <div id="tvStatusCoords" style="color:var(--muted)">📡 Coordinates: Waiting for GPS...</div>
+          <div id="tvStatusLocation" style="color:var(--muted)">📍 Location: Loading...</div>
+          <div id="tvBreakStatus" style="color:var(--amber);display:none;font-weight:600">⏸ Break active: None</div>
+          <div id="tvStatusAddress" style="color:var(--muted)">🏠 Address: Fetching...</div>
+        </div>
+
+        <div class="status-indicator normal" id="statusIndicator" style="display:none">
+          <span class="dot"></span>Normal
+        </div>
+      </div>
+    </div>
+
+    <!-- ── GPS SIMULATOR & LIVE MAP PANEL ── -->
+    <div class="card dashboard-section" style="overflow:hidden">
+      <div class="collapse-header" style="padding:16px 20px" onclick="toggleCollapse(this)">
+        <div style="font-size:14px;font-weight:700">🗺 Live Map & GPS Simulator</div>
+        <span class="collapse-toggle-icon">▼</span>
+      </div>
+
+      <div class="collapse-content">
+        <div style="padding:0 20px 20px 20px">
+          <!-- Simulator Toggles -->
+          <div class="card gps-sim" style="background:rgba(255,255,255,0.02);margin-bottom:16px;border-radius:12px;border-color:rgba(255,255,255,0.04)">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+              <div style="font-size:13px;font-weight:700">🎮 GPS Simulator Switch</div>
+              <label class="toggle" style="margin:0">
+                <input type="checkbox" id="useSimToggle" />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <p style="font-size:12px;color:var(--muted);margin-bottom:14px">
+              Enable the simulator to manually set your coordinates on the map. Drag the indigo marker or click any location on the map to trigger geofence changes!
+            </p>
+            <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end">
+              <div class="input-group" style="margin:0">
+                <label style="font-size:10px">Latitude</label>
+                <input type="number" id="simLat" step="0.000001" placeholder="13.1456" value="13.1456" style="padding:8px 12px;font-size:13px" />
+              </div>
+              <div class="input-group" style="margin:0">
+                <label style="font-size:10px">Longitude</label>
+                <input type="number" id="simLng" step="0.000001" placeholder="78.9774" value="78.9774" style="padding:8px 12px;font-size:13px" />
+              </div>
+              <div style="display:flex;gap:6px">
+                <button class="btn btn-primary btn-sm" id="useSimBtn" style="padding:8px 12px">Apply</button>
+                <button class="btn btn-ghost btn-sm" id="updateSimBtn" style="padding:8px 12px">Update</button>
+              </div>
+            </div>
+            <div class="gps-coords" id="gpsCoords" style="font-size:12px;margin-top:10px">Real GPS: <span>Waiting for location…</span></div>
+          </div>
+
+          <!-- Address Search -->
+          <div style="display:flex;gap:10px;margin-bottom:14px">
+            <div class="input-group" style="flex:1;margin:0">
+              <input type="text" id="mapSearch" placeholder="🔍 Search place on live map…" style="padding:8px 16px;font-size:13px" onkeydown="if(event.key==='Enter'){event.preventDefault();searchMapAddress();}" />
+            </div>
+            <button class="btn btn-ghost btn-sm" onclick="searchMapAddress()">Search</button>
+          </div>
+
+          <!-- Map Container -->
+          <div id="mainMap" style="height:360px;border-radius:12px;overflow:hidden;border:1px solid var(--card-border);margin-bottom:12px"></div>
+
+          <!-- Map Legend -->
+          <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:11px;color:var(--muted)">
+            <div style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;background:#6366f1;border-radius:50%;display:inline-block"></span> Active Zone</div>
+            <div style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;background:#64748b;border-radius:50%;display:inline-block"></span> Inactive Zone</div>
+            <div style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;background:#6366f1;border-radius:50%;display:inline-block;border:2px solid white"></span> You (Simulated)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── HOW IT WORKS ACCORDION ── -->
+    <div class="card dashboard-section" style="overflow:hidden">
+      <div class="collapse-header" style="padding:16px 20px" onclick="toggleCollapse(this)">
+        <div style="font-size:14px;font-weight:700">⚡ How SilentZone Works</div>
+        <span class="collapse-toggle-icon">▼</span>
+      </div>
+      <div class="collapse-content collapsed" style="max-height:0">
+        <div style="padding:0 20px 20px 20px;display:flex;flex-direction:column;gap:10px;font-size:13px;color:var(--muted)">
+          <div>📍 <strong style="color:var(--text)">Outside all zones</strong> — Device uses your profile's <em>Outside Mode</em> (Normal/Ring)</div>
+          <div>🔕 <strong style="color:var(--text)">Inside a zone</strong> — Device automatically switches to the zone's silent mode type</div>
+          <div>☕ <strong style="color:var(--text)">During a break</strong> — Device restores your <em>Break Mode</em> even inside a silent zone</div>
+          <div>🗺 <strong style="color:var(--text)">GPS Simulator</strong> — Use the Live Map to test zones by dragging your position</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ================== RIGHT COLUMN ================== -->
+  <div>
+
+    <!-- ── SILENT ZONES (REPORTS) SECTION ── -->
+    <div class="dashboard-section">
+      <div class="section-header">
+        <div class="section-title">📍 Silent Zones</div>
+        <button class="btn btn-primary btn-sm" onclick="openAddZoneModal()">+ Add Zone</button>
+      </div>
+      <div id="tvNoZones" style="display:none;color:var(--muted);font-size:13px;margin-bottom:14px;text-align:center;padding:20px;border:1px dashed var(--card-border);border-radius:12px">No silent zones configured. Click + Add Zone to create one.</div>
+      <div style="display:flex;flex-direction:column;gap:14px" id="zonesList">
+        <div class="empty-state"><div class="loading-spinner"></div></div>
+      </div>
+    </div>
+
+    <!-- ── BREAK SCHEDULES SECTION ── -->
+    <div class="dashboard-section" style="margin-top:20px">
+      <div class="section-header">
+        <div class="section-title">⏰ Break Schedules</div>
+        <button class="btn btn-ghost btn-sm" onclick="openBreakModal(null)">+ Add Break</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px" id="breaksList">
+        <div class="empty-state"><div class="loading-spinner"></div></div>
+      </div>
+    </div>
+
+    <!-- ── ACTIVITY LOGS FEED ── -->
+    <div class="dashboard-section" style="margin-top:20px">
+      <div class="card" style="overflow:hidden">
+        <div class="collapse-header" style="padding:16px 20px" onclick="toggleCollapse(this)">
+          <div style="font-weight:700;font-size:14px;display:flex;align-items:center;gap:8px">
+            📋 Automation Activity Logs
+            <span class="badge badge-indigo" id="logCount" style="font-size:10px">0</span>
+          </div>
+          <span class="collapse-toggle-icon">▼</span>
+        </div>
+
+        <div class="collapse-content">
+          <div class="log-bar" id="logList">
+            <div class="log-entry">
+              <span class="log-icon">🚀</span>
+              <span class="log-time">Now</span>
+              <span class="log-text">SilentZone web automation engine initialized.</span>
+            </div>
+          </div>
+          <div style="padding:10px 20px;border-top:1px solid var(--card-border);display:flex;justify-content:flex-end">
+            <button class="btn btn-ghost btn-sm" onclick="clearActivityLogs()" style="padding:4px 10px;font-size:11px">Clear Logs</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- ── FLOATING ACTION BUTTON (FAB) ────────────────── -->
+<button class="fab-btn" onclick="openAddZoneModal()" title="Add Silent Zone">+</button>
+
+<!-- ── ADD ZONE MODAL ──────────────────────────────────── -->
+<div class="modal-overlay" id="addZoneModal" style="display:none" onclick="if(event.target===this)closeAddZoneModal()">
+  <div class="modal-box">
+    <div class="modal-title">
+      📍 Add Silent Zone
+      <button class="modal-close" onclick="closeAddZoneModal()">✕</button>
+    </div>
+
+    <!-- Address Search -->
+    <div style="display:flex;gap:8px;margin-bottom:16px">
+      <div class="input-group" style="flex:1;margin:0">
+        <input type="text" id="addressSearch" placeholder="🔍 Search address…" onkeydown="if(event.key==='Enter'){event.preventDefault();searchAddress();}" />
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="searchAddress()" style="margin-top:0">Search</button>
+    </div>
+
+    <div id="addMap" style="height:240px;margin-bottom:16px;border-radius:12px"></div>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:16px">💡 Click on the map to set the zone location, or drag the marker.</p>
+
+    <form id="addZoneForm" onsubmit="submitAddZone(event)">
+      <input type="hidden" id="addZoneLat" />
+      <input type="hidden" id="addZoneLng" />
+      <div class="grid-2">
+        <div class="input-group">
+          <label>Zone Name</label>
+          <input type="text" id="addZoneName" placeholder="e.g. Office, Hospital" required />
+        </div>
+        <div class="input-group">
+          <label>Silent Mode Type</label>
+          <select id="addZoneMode">
+            <option value="silent">Silent</option>
+            <option value="vibrate">Vibrate</option>
+            <option value="dnd">Do Not Disturb</option>
+          </select>
+        </div>
+      </div>
+      <div class="input-group">
+        <label>Address (auto-filled from map)</label>
+        <input type="text" id="addZoneAddress" placeholder="Click on the map to auto-fill…" />
+      </div>
+      <div class="input-group">
+        <label>Geofence Radius — <span id="addZoneRangeVal">100m</span></label>
+        <input type="range" id="addZoneRange" min="50" max="2000" value="100" step="50" />
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px"><span>50m</span><span>2000m</span></div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:8px">
+        <button type="button" class="btn btn-ghost" onclick="closeAddZoneModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="addZoneBtn">Save Zone</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── ADD BREAK MODAL ─────────────────────────────────── -->
+<div class="modal-overlay" id="addBreakModal" style="display:none" onclick="if(event.target===this)closeBreakModal()">
+  <div class="modal-box" style="max-width:460px">
+    <div class="modal-title">
+      ⏰ Add Break Time
+      <button class="modal-close" onclick="closeBreakModal()">✕</button>
+    </div>
+    
+    <form id="addBreakForm" onsubmit="submitBreak(event)">
+      <!-- Target Location Dropdown selection -->
+      <div class="input-group" id="breakLocationSelectorGroup">
+        <label>Target Silent Zone</label>
+        <select id="breakLocationId" required>
+          <!-- Will be dynamically populated with active zones -->
+        </select>
+        <!-- Static placeholder when location is pre-fixed -->
+        <div id="breakLocationName" style="font-weight:700;display:none;color:var(--text);padding:8px 0"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="input-group">
+          <label>Start Time</label>
+          <input type="time" id="breakStart" required />
+        </div>
+        <div class="input-group">
+          <label>End Time</label>
+          <input type="time" id="breakEnd" required />
+        </div>
+      </div>
+      
+      <div class="input-group">
+        <label>Mode During Break</label>
+        <select id="breakMode">
+          <option value="normal">Normal / Ring</option>
+          <option value="vibrate">Vibrate</option>
+          <option value="silent">Silent</option>
+        </select>
+      </div>
+      
+      <div class="input-group">
+        <label>Active Days</label>
+        <div class="day-chips" style="margin-top:6px">
+          <span class="day-chip selected" data-day="Mon" onclick="toggleDay(this)">Mon</span>
+          <span class="day-chip selected" data-day="Tue" onclick="toggleDay(this)">Tue</span>
+          <span class="day-chip selected" data-day="Wed" onclick="toggleDay(this)">Wed</span>
+          <span class="day-chip selected" data-day="Thu" onclick="toggleDay(this)">Thu</span>
+          <span class="day-chip selected" data-day="Fri" onclick="toggleDay(this)">Fri</span>
+          <span class="day-chip selected" data-day="Sat" onclick="toggleDay(this)">Sat</span>
+          <span class="day-chip selected" data-day="Sun" onclick="toggleDay(this)">Sun</span>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="selectAllDays()" style="padding:4px 10px;font-size:11px">All Days</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="setWeekdaysOnly()" style="padding:4px 10px;font-size:11px">Weekdays</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="setWeekendsOnly()" style="padding:4px 10px;font-size:11px">Weekends</button>
+        </div>
+      </div>
+      
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:8px">
+        <button type="button" class="btn btn-ghost" onclick="closeBreakModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="addBreakBtn">Save Break Time</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── SYSTEM SETTINGS & DEFAULTS MODAL ────────────────── -->
+<div class="modal-overlay" id="settingsModal" style="display:none" onclick="if(event.target===this)closeSettingsModal()">
+  <div class="modal-box" style="max-width:500px">
+    <div class="modal-title">
+      ⚙️ Settings & Defaults
+      <button class="modal-close" onclick="closeSettingsModal()">✕</button>
+    </div>
+    
+    <form id="profileForm" onsubmit="submitProfile(event)">
+      <div class="profile-avatar" id="profileInitial">U</div>
+      
+      <div class="input-group">
+        <label>Full Name</label>
+        <input type="text" id="profName" placeholder="Your full name" />
+      </div>
+      
+      <div class="input-group">
+        <label>City / Location</label>
+        <input type="text" id="profCity" placeholder="City or coordinates" />
+      </div>
+      
+      <div class="grid-2">
+        <div class="input-group">
+          <label>Outside Zone Mode</label>
+          <select id="profOutside">
+            <option value="normal">Normal / Ring</option>
+            <option value="vibrate">Vibrate</option>
+            <option value="silent">Silent</option>
+          </select>
+        </div>
+        
+        <div class="input-group">
+          <label>Break Time Mode</label>
+          <select id="profBreak">
+            <option value="normal">Normal / Ring</option>
+            <option value="vibrate">Vibrate</option>
+            <option value="silent">Silent</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px">
+        <button type="button" class="btn btn-ghost" onclick="closeSettingsModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="saveProfileBtn">Save Settings</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+<script>
+  /* ── Collapsible Card Toggle Helper ── */
+  function toggleCollapse(header) {
+    const parent = header.parentElement;
+    parent.classList.toggle('collapsed');
+    const content = header.nextElementSibling;
+    if (parent.classList.contains('collapsed')) {
+      content.style.maxHeight = '0px';
+    } else {
+      content.style.maxHeight = content.scrollHeight + 'px';
+    }
+  }
+
+  /* ── Generic Day Chip Selection helpers inside modal ── */
+  function setWeekdaysOnly() {
+    document.querySelectorAll('#addBreakModal .day-chip').forEach(c => {
+      const d = c.dataset.day;
+      if (['Mon','Tue','Wed','Thu','Fri'].includes(d)) c.classList.add('selected');
+      else c.classList.remove('selected');
+    });
+  }
+
+  function setWeekendsOnly() {
+    document.querySelectorAll('#addBreakModal .day-chip').forEach(c => {
+      const d = c.dataset.day;
+      if (['Sat','Sun'].includes(d)) c.classList.add('selected');
+      else c.classList.remove('selected');
+    });
+  }
+
+  /* ── Extra Modal Display Methods ── */
+  function showSettingsModal() {
+    document.getElementById('settingsModal').style.display = 'flex';
+    renderProfile();
+  }
+  function closeSettingsModal() {
+    document.getElementById('settingsModal').style.display = 'none';
+  }
+
+  /* ── Clear Activity Logs wrapper ── */
+  function clearActivityLogs() {
+    document.getElementById('logList').innerHTML = '';
+    document.getElementById('logCount').textContent = '0';
+  }
+
+  /* ── Map Address Search Wrapper ── */
+  async function searchMapAddress() {
+    const q = document.getElementById('mapSearch').value.trim();
+    if (!q || !map) return;
+    try {
+      const r = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=1`);
+      const d = await r.json();
+      if (d.length) {
+        map.setView([+d[0].lat, +d[0].lon], 15);
+        if (useSimulator) {
+          simLat = +d[0].lat; simLng = +d[0].lon;
+          document.getElementById('simLat').value = simLat.toFixed(6);
+          document.getElementById('simLng').value = simLng.toFixed(6);
+          placeSimMarker(simLat, simLng);
+          runEngine();
+        }
+      } else alert('Address not found.');
+    } catch(e) {}
+  }
+</script>
+</body>
+</html>

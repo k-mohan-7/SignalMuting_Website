@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SilentZone — Login</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<div class="auth-page">
+  <div class="card auth-card">
+    <div class="auth-logo">
+      <img src="ic_app_logo.png" alt="Logo" style="width:44px;height:44px;border-radius:12px;object-fit:cover;" />
+      <h1>Silent<span>Zone</span></h1>
+    </div>
+    <p class="auth-subtitle">Welcome back! Sign in to manage your silent zones and schedules.</p>
+
+    <div class="error-msg" id="errMsg"></div>
+
+    <form id="loginForm">
+      <div class="input-group">
+        <label>Username or Email</label>
+        <input type="text" id="username" placeholder="Enter your username or email" required autocomplete="username" />
+      </div>
+      <div class="input-group">
+        <label>Password</label>
+        <input type="password" id="password" placeholder="Enter your password" required autocomplete="current-password" />
+      </div>
+      <button type="submit" class="btn btn-primary btn-full" id="loginBtn">
+        Sign In
+      </button>
+    </form>
+
+    <p class="auth-divider">Don't have an account? <a href="signup.html" class="auth-link">Create one</a></p>
+  </div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script>
+  if (localStorage.getItem('sz_user')) window.location.replace('dashboard.html');
+
+  document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('loginBtn');
+    const err = document.getElementById('errMsg');
+    err.style.display = 'none';
+    btn.innerHTML = '<span class="loading-spinner"></span>';
+    btn.disabled = true;
+
+    try {
+      const data = await API.login({
+        username: document.getElementById('username').value.trim(),
+        password: document.getElementById('password').value
+      });
+      if (data.status === 'success' || data.success || data.user_id) {
+        const user = data.user || data;
+        localStorage.setItem('sz_user', JSON.stringify({
+          id: user.user_id || user.id,
+          username: user.username || document.getElementById('username').value.trim(),
+          email: user.email || '',
+          token: user.token || ''
+        }));
+        window.location.replace('dashboard.html');
+      } else {
+        err.textContent = data.message || data.error || 'Invalid username or password.';
+        err.style.display = 'block';
+      }
+    } catch (ex) {
+      err.textContent = 'Cannot connect to API. Check your backend URL in js/config.js.';
+      err.style.display = 'block';
+    } finally {
+      btn.innerHTML = 'Sign In';
+      btn.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>

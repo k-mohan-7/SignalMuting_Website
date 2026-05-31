@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SilentZone — Sign Up</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<div class="auth-page">
+  <div class="card auth-card">
+    <div class="auth-logo">
+      <img src="ic_app_logo.png" alt="Logo" style="width:44px;height:44px;border-radius:12px;object-fit:cover;" />
+      <h1>Silent<span>Zone</span></h1>
+    </div>
+    <p class="auth-subtitle">Create your account to start managing quiet zones and break schedules.</p>
+
+    <div class="error-msg" id="errMsg"></div>
+    <div class="success-msg" id="sucMsg"></div>
+
+    <form id="signupForm">
+      <div class="input-group">
+        <label>Username</label>
+        <input type="text" id="username" placeholder="Choose a username" required autocomplete="username" />
+      </div>
+      <div class="input-group">
+        <label>Email</label>
+        <input type="email" id="email" placeholder="you@example.com" required autocomplete="email" />
+      </div>
+      <div class="input-group">
+        <label>Phone</label>
+        <input type="tel" id="phone" placeholder="Your phone number" />
+      </div>
+      <div class="input-group">
+        <label>Password</label>
+        <input type="password" id="password" placeholder="Create a password" required autocomplete="new-password" minlength="6" />
+      </div>
+      <button type="submit" class="btn btn-primary btn-full" id="signupBtn">
+        Create Account
+      </button>
+    </form>
+
+    <p class="auth-divider">Already have an account? <a href="login.html" class="auth-link">Sign in</a></p>
+  </div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script>
+  if (localStorage.getItem('sz_user')) window.location.replace('dashboard.html');
+
+  document.getElementById('signupForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('signupBtn');
+    const err = document.getElementById('errMsg');
+    const suc = document.getElementById('sucMsg');
+    err.style.display = 'none'; suc.style.display = 'none';
+    btn.innerHTML = '<span class="loading-spinner"></span>';
+    btn.disabled = true;
+
+    try {
+      const data = await API.register({
+        username: document.getElementById('username').value.trim(),
+        email: document.getElementById('email').value.trim(),
+        phone: document.getElementById('phone').value.trim(),
+        password: document.getElementById('password').value
+      });
+      if (data.status === 'success' || data.success || data.user_id) {
+        suc.textContent = 'Account created! Redirecting to login…';
+        suc.style.display = 'block';
+        setTimeout(() => window.location.replace('login.html'), 1500);
+      } else {
+        err.textContent = data.message || data.error || 'Registration failed. Please try again.';
+        err.style.display = 'block';
+      }
+    } catch (ex) {
+      err.textContent = 'Cannot connect to API. Check your backend URL in js/config.js.';
+      err.style.display = 'block';
+    } finally {
+      btn.innerHTML = 'Create Account';
+      btn.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
